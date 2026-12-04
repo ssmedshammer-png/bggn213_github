@@ -1,0 +1,199 @@
+---
+title: "Class 8 Mini Project 10232026"
+author: "Samantha Smedshammer 200464917"
+format: pdf
+tod: true
+---
+
+This data is made available `read.csv()`
+
+```{r}
+read.csv("WisconsinCancer.csv")
+```
+
+# Save your input data file into your Project directory
+
+```{r}
+
+fna.data <- "WisconsinCancer.csv" 
+```
+
+# Complete the following code to input the data and store as wisc.df
+
+```{r}
+wisc.df <- read.csv(fna.data, row.names=1)
+```
+
+Remove the first `diagnosis ` column from the data that we will actually analyze, here we store it as a vector for later. 
+
+```{r}
+diagnosis <- wisc.df$diagnosis
+wisc.data <- wisc.df[,-1]
+```
+
+##Exploratory Analysis
+
+> Q1. How many observations are in this dataset?
+
+```{r}
+nrow(wisc.data)
+```
+
+> Q2. How many of the observations have a malignant diagnosis?
+
+```{r}
+sum(wisc.df$diagnosis == "M")
+```
+> Q3. How many variables/features in the data are suffixed with _mean?
+
+```{r}
+ 
+length (grep("_mean" , colnames(wisc.data)) ) 
+```
+
+## Principal Component Analysis (PCA) 
+
+The main function for PCA is base R is called `prcom()`
+
+We need to scale our dat abefore PCA and we can do this by setting the `scale=TRUE` input argument: 
+
+```{r}
+wisc.pr <- prcomp( wisc.data , scale=T )
+```
+
+# Look at summary of results
+```{r}
+summary(wisc.pr)
+```
+
+ >Q4. From your results, what proportion of the original variance is captured by the first principal component (PC1)?
+ 
+ 44.27%
+
+>Q5. How many principal components (PCs) are required to describe at least 70% of the original variance in the data?
+
+Only PC 1 and 2 are necessary. 
+
+>Q6. How many principal components (PCs) are required to describe at least 90% of the original variance in the data?
+
+PC 1, 2, and 3 are required. 
+
+>Q7. What stands out to you about this plot? Is it easy or difficult to understand? Why?
+
+```{r}
+biplot(wisc.pr)
+```
+This plot is very hard to interpret because the numbers are overlapping and covering one another. 
+
+# Scatter plot observations by components 1 and 2
+```{r}
+library(ggplot2)
+ggplot(wisc.pr$x) +
+  aes(PC1, PC2, col=diagnosis) +
+  geom_point()
+```
+
+>Q8. Generate a similar plot for principal components 1 and 3. What do you notice about these plots?
+
+```{r}
+library(ggplot2)
+ggplot(wisc.pr$x) +
+  aes(PC1, PC3, col=diagnosis) +
+  geom_point()
+```
+Overall, the plots indicate that principal component 1 is capturing a separation of malignant (turquoise) from benign (red) samples. This is an important and interesting result worthy of further exploration - as we will do in the next sections!
+
+
+
+# Calculate variance of each component
+
+```{r}
+pr.var <- wisc.pr$sdev^2
+head(pr.var)
+```
+>Q9. For the first principal component, what is the component of the loading vector (i.e. wisc.pr$rotation[,1]) for the feature concave.points_mean? This tells us how much this original feature contributes to the first PC. Are there any features with larger contributions than this one?
+
+
+
+
+
+
+## Hierarchical Clustering
+Regular 
+```{r}
+d <- dist(scale(wisc.data))
+wisc.hc <- hclust(d)
+plot(wisc.hc)
+```
+
+>Q10. Using the plot() and abline() functions, what is the height at which the clustering model has 4 clusters?
+
+
+
+## Combining Methods 
+
+```{r}
+d <- dist( wisc.pr$x[ , 1:2] ) 
+wisc.pr.hclust <- hclust(d, method="ward.D2")
+plot(wisc.pr.hclust, labels =F)
+```
+
+```{r}
+grps <- cutree(wisc.pr.hclust, k=2) 
+```
+     
+
+How many do I have in each cluster? 
+
+```{r}
+table(grps)
+```
+
+```{r}
+table(diagnosis)
+```
+     
+We can get a "cross-table" by asking table to look at both vectors : 
+
+```{r}
+table(diagnosis, grps)
+
+```
+
+TP: 177
+FP: 18 
+TN: 339
+FN: 35
+
+Sensitivity : TP/(TP+FN)
+Specificity : TN/(TN+FP)
+
+
+## Prediciting 
+
+```{r}
+#url <- "new_samples.csv"
+url <- "https://tinyurl.com/new-samples-CSV"
+new <- read.csv(url)
+npc <- predict(wisc.pr, newdata=new)
+npc 
+```
+
+>Q14. How well do the hierarchical clustering models you created in the previous sections (i.e. without first doing PCA) do in terms of separating the diagnoses? Again, use the table() function to compare the output of each model (wisc.hclust.clusters and wisc.pr.hclust.clusters) with the vector containing the actual diagnoses.
+
+The hierarchical clustering models only seperate the diagnosis by groups, not by true positive and true negative. We are unable to accurately diagnose without the cluster seperation. 
+
+```{r}
+plot(wisc.pr$x[,1:2], col=grps)
+points(npc[,1], npc[,2], col="blue", pch=16, cex=3)
+text(npc[,1], npc[,2], c(1,2), col="white")
+```
+
+
+
+>Q16. Which of these new patients should we prioritize for follow up based on your results? 
+
+We would prioritize patient 1 becuase they are sitting in the red cluster group, indicating that they are in the "malignant' cluster. 
+
+
+     
