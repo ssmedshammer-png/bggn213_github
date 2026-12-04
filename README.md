@@ -7,3 +7,4 @@ My classwork
 - Class 7: [Machine Learning pt.1]()
 - Class 8: [Unsupervised learning mini-project]()
 
+
